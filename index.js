@@ -34,6 +34,7 @@ async function run() {
     const jobCollection = database.collection("jobs")
     const companyCollection = database.collection("companies")
     const userCollection = database.collection("user")
+    const applicationsCollection = database.collection("applications")
 
     app.get('/api/user', async (req, res) => {
       const cursor = userCollection.find().skip(5)
@@ -72,7 +73,38 @@ async function run() {
         }
           const result = await jobCollection.insertOne(newJob);
           res.send(result)
+      })
+    
+    
+    //==========================================================================application related api's=====================================================================
+
+
+    app.get('/api/applications', async (req, res) => {
+      const query = {}
+      if (req.query.applicantId) {
+        query.applicantId = req.query.applicantId;
+      }
+      if (req.query.jobId) {
+        query.jobId = req.query.jobId;
+      }
+
+      const cursor = applicationsCollection.find(query)
+      const result = await cursor.toArray()
+      res.send(result)
     })
+
+    app.post("/api/applications", async (req, res) => {
+      const application = req.body
+      const newApplication = {
+        ...application,
+        appliedAt: new Date()
+      }
+      const result = await applicationsCollection.insertOne(newApplication)
+      res.send(result)
+    })
+
+
+
 
     //==========================================================================company related api's==========================================================================
 
