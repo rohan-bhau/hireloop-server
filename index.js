@@ -27,23 +27,24 @@ const client = new MongoClient(uri, {
 async function run() {
   try {
     // Connect the client to the server	(optional starting in v4.7)
-      await client.connect();
-      
+    await client.connect();
 
-      const database = client.db("hireloop_db")
-    const jobCollection = database.collection("jobs")
-    const companyCollection = database.collection("companies")
-    const userCollection = database.collection("user")
-    const applicationsCollection = database.collection("applications")
+    const database = client.db("hireloop_db");
+    const jobCollection = database.collection("jobs");
+    const companyCollection = database.collection("companies");
+    const userCollection = database.collection("user");
+    const applicationsCollection = database.collection("applications");
+    const plansCollection = database.collection("plans");
+    const subscriptionCollection = database.collection("subscriptions");
 
-    app.get('/api/user', async (req, res) => {
-      const cursor = userCollection.find().skip(5)
-      const result = await cursor.toArray()
-      res.send(result)
-    })
-    
-    app.get('/api/jobs', async (req, res) => {
-      const query = {}
+    app.get("/api/user", async (req, res) => {
+      const cursor = userCollection.find().skip(5);
+      const result = await cursor.toArray();
+      res.send(result);
+    });
+
+    app.get("/api/jobs", async (req, res) => {
+      const query = {};
       if (req.query.companyId) {
         query.companyId = req.query.companyId;
       }
@@ -51,36 +52,32 @@ async function run() {
         query.status = req.query.status;
       }
 
-      const cursor = jobCollection.find(query)
-      const result = await cursor.toArray()
-      res.send(result)
+      const cursor = jobCollection.find(query);
+      const result = await cursor.toArray();
+      res.send(result);
+    });
 
-    })
+    app.get("/api/jobs/:id", async (req, res) => {
+      const id = req.params.id;
+      const query = { _id: new ObjectId(id) };
+      const result = await jobCollection.findOne(query);
+      res.send(result);
+    });
 
+    app.post("/api/jobs", async (req, res) => {
+      const job = req.body;
+      const newJob = {
+        ...job,
+        createdAt: new Date(),
+      };
+      const result = await jobCollection.insertOne(newJob);
+      res.send(result);
+    });
 
-    app.get('/api/jobs/:id', async (req, res) => {
-      const id = req.params.id
-      const query = { _id: new ObjectId(id) }
-      const result = await jobCollection.findOne(query)
-      res.send(result)
-    })
-
-      app.post("/api/jobs", async (req, res) => {
-        const job = req.body
-        const newJob = {
-          ...job,
-          createdAt: new Date()
-        }
-          const result = await jobCollection.insertOne(newJob);
-          res.send(result)
-      })
-    
-    
     //==========================================================================application related api's=====================================================================
 
-
-    app.get('/api/applications', async (req, res) => {
-      const query = {}
+    app.get("/api/applications", async (req, res) => {
+      const query = {};
       if (req.query.applicantId) {
         query.applicantId = req.query.applicantId;
       }
@@ -88,55 +85,81 @@ async function run() {
         query.jobId = req.query.jobId;
       }
 
-      const cursor = applicationsCollection.find(query)
-      const result = await cursor.toArray()
-      res.send(result)
-    })
+      const cursor = applicationsCollection.find(query);
+      const result = await cursor.toArray();
+      res.send(result);
+    });
 
     app.post("/api/applications", async (req, res) => {
-      const application = req.body
+      const application = req.body;
       const newApplication = {
         ...application,
-        appliedAt: new Date()
+        appliedAt: new Date(),
+      };
+      const result = await applicationsCollection.insertOne(newApplication);
+      res.send(result);
+    });
+
+    //====================================================================================plans related api's================================================================
+
+    app.get("/api/plans", async (req, res) => {
+      const query = {};
+      if (req.query.plan_id) {
+        query.id = req.query.plan_id;
       }
-      const result = await applicationsCollection.insertOne(newApplication)
-      res.send(result)
-    })
+      const plan = await plansCollection.findOne(query);
+      res.send(plan);
+    });
 
+    //===================================================================================subscription related api's============================================================
+    app.post("/api/subscriptions", async (req, res) => {
+      const data = req.body
+      const subsInfo = {
+        ...data,
+        subscribedAt: new Date()
+      }
+      const result = await subscriptionCollection.insertOne(subsInfo);
 
+      const filter = { email: data.email }
+      const updateDocument = {
+        $set: {
+          plan: data.planId
+        }
+      }
 
+      const updatedResult= await userCollection.updateOne(filter, updateDocument)
 
-    //==========================================================================company related api's==========================================================================
+      res.send(updatedResult)
+    });
 
+    //=======================================================================================company related api's==========================================================
 
-    app.get('/api/companies', async (req, res) => {
+    app.get("/api/companies", async (req, res) => {
       const cursor = companyCollection.find().skip(4);
-      const result = await cursor.toArray()
-      console.log("company data", result)
-      res.send()
-    })
+      const result = await cursor.toArray();
+      console.log("company data", result);
+      res.send();
+    });
 
     app.get("/api/my/companies", async (req, res) => {
-      const query = {}
+      const query = {};
       if (req.query.recruiterId) {
-        query.recruiterId=req.query.recruiterId
+        query.recruiterId = req.query.recruiterId;
       }
-      const result = await companyCollection.findOne(query)
-      console.log("my company:", result)
-      res.send(result || {})
-    })
+      const result = await companyCollection.findOne(query);
+      console.log("my company:", result);
+      res.send(result || {});
+    });
 
     app.post("/api/companies", async (req, res) => {
       const company = req.body;
       const newCompany = {
-        ...company, 
-        createdAt: new Date()
-      }
-          const result = await companyCollection.insertOne(newCompany);
-          res.send(result);   
-    })
-
-
+        ...company,
+        createdAt: new Date(),
+      };
+      const result = await companyCollection.insertOne(newCompany);
+      res.send(result);
+    });
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
