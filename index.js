@@ -43,6 +43,13 @@ async function run() {
       res.send(result);
     });
 
+    app.get(`/api/user/:id`, async (req, res) => {
+      const id = req.params.id
+           const query = { _id: new ObjectId(id) };
+           const result = await userCollection.findOne(query);
+           res.send(result);
+    })
+
     app.get("/api/jobs", async (req, res) => {
       const query = {};
       if (req.query.companyId) {
@@ -135,10 +142,10 @@ async function run() {
     //=======================================================================================company related api's==========================================================
 
     app.get("/api/companies", async (req, res) => {
-      const cursor = companyCollection.find().skip(4);
+      const cursor = companyCollection.find()
       const result = await cursor.toArray();
       console.log("company data", result);
-      res.send();
+      res.send(result);
     });
 
     app.get("/api/my/companies", async (req, res) => {
@@ -160,6 +167,22 @@ async function run() {
       const result = await companyCollection.insertOne(newCompany);
       res.send(result);
     });
+
+
+    app.patch(`/api/companies/:id`, async (req, res) => {
+      const id = req.params.id
+      const updatedCompany=req.body
+      const filter = { _id: new ObjectId(id) }
+      
+      const updatedDoc = {
+        $set: {
+          status: updatedCompany.status
+        }
+      }
+      const result = await companyCollection.updateOne(filter, updatedDoc)
+      res.send(result)
+    })
+
 
     // Send a ping to confirm a successful connection
     await client.db("admin").command({ ping: 1 });
